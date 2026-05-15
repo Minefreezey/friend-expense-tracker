@@ -1,4 +1,5 @@
 import { signUp } from "./actions";
+import Link from "next/link";
 
 export default async function SignUpPage({
   searchParams,
@@ -48,6 +49,13 @@ export default async function SignUpPage({
         >
           Sign up
         </button>
+
+        <p className="text-center text-sm text-gray-600">
+          Already have an account?{" "}
+          <Link href="/sign-in" className="text-blue-600 hover:underline">
+            Sign in
+          </Link>
+        </p>
       </form>
     </main>
   );
