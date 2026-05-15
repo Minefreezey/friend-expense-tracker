@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -13,6 +14,11 @@ export default async function HomePage() {
       <p className="mt-4 text-gray-600">
         {user ? `Signed in as ${user.email}` : "You are not signed in."}
       </p>
+      {user && (
+        <div className="mt-4">
+          <SignOutButton />
+        </div>
+      )}
       <p className="mt-8 text-sm text-gray-400">
         Lesson 11: Supabase connected.
       </p>
