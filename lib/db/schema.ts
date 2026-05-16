@@ -10,6 +10,8 @@ import {
   timestamp,
   boolean,
   numeric,
+  integer,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 const authSchema = pgSchema("auth");
@@ -49,3 +51,39 @@ export const expenses = pgTable("expenses", {
     .defaultNow(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
+
+export const sharedGroups = pgTable("shared_groups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  expenseId: uuid("expense_id")
+    .notNull()
+    .references(() => expenses.id, { onDelete: "cascade" }),
+  totalAmount: numeric("total_amount", { precision: 12, scale: 2 }).notNull(),
+  orderIndex: integer("order_index").notNull(),
+});
+
+export const sharedGroupMembers = pgTable(
+  "shared_group_members",
+  {
+    sharedGroupId: uuid("shared_group_id")
+      .notNull()
+      .references(() => sharedGroups.id, { onDelete: "cascade" }),
+    friendId: uuid("friend_id")
+      .notNull()
+      .references(() => friends.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.sharedGroupId, table.friendId] })],
+);
+
+export const individualAmounts = pgTable(
+  "individual_amounts",
+  {
+    expenseId: uuid("expense_id")
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    friendId: uuid("friend_id")
+      .notNull()
+      .references(() => friends.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.expenseId, table.friendId] })],
+);
