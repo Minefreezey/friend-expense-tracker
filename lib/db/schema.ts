@@ -2,6 +2,7 @@
 // Tables (friends, expenses, shared_groups, splits, payments) will be
 // defined here in Lesson 16, translated from Section 4 of SPEC-v1.0.md.
 
+import { timeStamp } from "console";
 import {
   pgTable,
   pgSchema,
@@ -12,12 +13,20 @@ import {
   numeric,
   integer,
   primaryKey,
+  pgEnum,
+  unique,
 } from "drizzle-orm/pg-core";
 
 const authSchema = pgSchema("auth");
 const authUsers = pgTable("users", {
   id: uuid("id").primaryKey(),
 });
+
+export const splitState = pgEnum("split_state", [
+  "unpaid",
+  "paid",
+  "written_off",
+]);
 
 export const friends = pgTable("friends", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -86,4 +95,38 @@ export const individualAmounts = pgTable(
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.expenseId, table.friendId] })],
+);
+
+export const payments = pgTable("payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  friendId: uuid("friend_id")
+    .notNull()
+    .references(() => friends.id, { onDelete: "cascade" }),
+  totalAmount: integer("total_amount").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const splits = pgTable(
+  "splits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    expenseId: uuid("expense_id")
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    friendId: uuid("friend_id")
+      .notNull()
+      .references(() => friends.id, { onDelete: "cascade" }),
+    finalAmount: integer("final_amount").notNull(),
+    state: splitState("state").notNull().default("unpaid"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    paymentId: uuid("payment_id").references(() => payments.id, {
+      onDelete: "set null",
+    }),
+  },
+  (table) => [
+    unique("splits_expense_friend_unique").on(table.expenseId, table.friendId),
+  ],
 );
